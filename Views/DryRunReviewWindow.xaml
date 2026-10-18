@@ -93,7 +93,7 @@
         <DockPanel Grid.Row="4" LastChildFill="False">
             <Button Content="Open Dry-Run Log in Editor" Click="OpenLog_Click" Margin="0,0,10,0"/>
             <Button Content="Proceed With Backup" Click="Proceed_Click" DockPanel.Dock="Right" Background="#0E639C" BorderBrush="#1177BB" FontWeight="SemiBold"/>
-            <Button Content="Cancel" Click="Cancel_Click" DockPanel.Dock="Right" Margin="0,0,10,0"/>
+            <Button Content="Cancel" Click="Cancel_Click" DockPanel.Dock="Right" Margin="0,0,10,0" IsCancel="True"/>
         </DockPanel>
     </Grid>
 </Window>
