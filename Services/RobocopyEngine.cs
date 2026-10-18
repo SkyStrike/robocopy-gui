@@ -168,6 +168,19 @@ public class RobocopyEngine
             Directory.CreateDirectory(dir);
         }
 
+        // Pre-validate source directory
+        if (!Directory.Exists(task.Source))
+        {
+            throw new DirectoryNotFoundException($"Source directory does not exist or is not reachable:\n{task.Source}");
+        }
+
+        // Pre-validate target parent directory / path accessibility
+        var targetRoot = Path.GetPathRoot(task.Target);
+        if (!string.IsNullOrEmpty(targetRoot) && !Directory.Exists(targetRoot))
+        {
+            throw new DirectoryNotFoundException($"Target drive or network share is not reachable or disconnected:\n{targetRoot}");
+        }
+
         argumentsList.Add($"/UNILOG:\"{effectiveLogPath}\"");
         var arguments = string.Join(" ", argumentsList);
 

@@ -54,6 +54,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private void DataGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        // Prevent double clicking on checkbox column, scrollbars, or headers from triggering edit
+        if (e.OriginalSource is FrameworkElement fe && fe.DataContext is TaskItemViewModel taskVm)
+        {
+            if (DataContext is MainViewModel vm && vm.EditTaskCommand.CanExecute(null))
+            {
+                vm.SelectedTask = taskVm;
+                vm.EditTaskCommand.Execute(null);
+            }
+        }
+    }
+
+    private void GridTasks_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Delete)
+        {
+            if (DataContext is MainViewModel vm && vm.DeleteTaskCommand.CanExecute(GridTasks.SelectedItems))
+            {
+                vm.DeleteTaskCommand.Execute(GridTasks.SelectedItems);
+                e.Handled = true;
+            }
+        }
+    }
+
     private void ConsoleTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (sender is TextBox tb)

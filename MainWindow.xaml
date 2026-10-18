@@ -68,7 +68,7 @@
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                     <Button Content="➕ New Task" Command="{Binding AddTaskCommand}"/>
                     <Button Content="✏️ Edit Task" Command="{Binding EditTaskCommand}"/>
-                    <Button Content="🗑️ Delete Task" Command="{Binding DeleteTaskCommand}"/>
+                    <Button Content="🗑️ Delete Task" Command="{Binding DeleteTaskCommand}" CommandParameter="{Binding ElementName=GridTasks, Path=SelectedItems}" ToolTip="Delete selected task(s) [Del key]"/>
                     <Separator Width="1" Background="#3F3F46" Margin="6,2"/>
                     <Button Content="⚙️ Settings" Command="{Binding OpenSettingsCommand}" ToolTip="Configure task file storage, logs directory, and data migration"/>
                 </StackPanel>
@@ -100,7 +100,7 @@
             </Grid.RowDefinitions>
 
             <!-- Tasks DataGrid -->
-            <DataGrid Grid.Row="0"
+            <DataGrid x:Name="GridTasks" Grid.Row="0"
                       ItemsSource="{Binding Tasks}"
                       SelectedItem="{Binding SelectedTask}"
                       AutoGenerateColumns="False"
@@ -111,7 +111,9 @@
                       GridLinesVisibility="Horizontal"
                       HorizontalGridLinesBrush="#2D2D30"
                       HeadersVisibility="Column"
-                      SelectionMode="Single">
+                      SelectionMode="Extended"
+                      MouseDoubleClick="DataGrid_MouseDoubleClick"
+                      PreviewKeyDown="GridTasks_PreviewKeyDown">
                 <DataGrid.ColumnHeaderStyle>
                     <Style TargetType="DataGridColumnHeader">
                         <Setter Property="Background" Value="#2D2D30"/>

@@ -100,12 +100,9 @@ public partial class MainViewModel : ObservableObject
             if (settingsWin.RequireXmlImport && !string.IsNullOrEmpty(settingsWin.SelectedXmlPath))
             {
                 var imported = TaskStorageService.ImportFromRoboMirrorXml(settingsWin.SelectedXmlPath);
-                foreach (var imp in imported)
-                {
-                    Tasks.Add(new TaskItemViewModel(imp) { DefaultLogDirectory = _appSettings.DefaultLogDirectory });
-                }
+                int added = AddImportedTasks(imported);
                 await SaveTasksInternalAsync();
-                StatusMessage = $"Imported {imported.Count} tasks from XML.";
+                StatusMessage = $"Imported {added} task(s) from XML.";
             }
             else if (settingsWin.TasksPathChanged)
             {
@@ -120,6 +117,52 @@ public partial class MainViewModel : ObservableObject
                 StatusMessage = $"Loaded {Tasks.Count} tasks from '{_appSettings.TasksFilePath}'.";
             }
         }
+    }
+
+    private int AddImportedTasks(List<BackupTask> importedTasks)
+    {
+        int addedCount = 0;
+        foreach (var task in importedTasks)
+        {
+            // Check if exact duplicate already exists (same source and target)
+            var exactMatch = Tasks.FirstOrDefault(t =>
+                string.Equals(t.Source.TrimEnd('\\'), task.Source.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(t.Target.TrimEnd('\\'), task.Target.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+
+            if (exactMatch != null)
+            {
+                // Update existing task properties from import
+                exactMatch.Model.DeleteExtraItems = task.DeleteExtraItems;
+                exactMatch.Model.CopySubdirectoriesIncludingEmpty = task.CopySubdirectoriesIncludingEmpty;
+                exactMatch.Model.OverwriteNewerFiles = task.OverwriteNewerFiles;
+                exactMatch.Model.FatFileTimes = task.FatFileTimes;
+                exactMatch.Model.UnbufferedIo = task.UnbufferedIo;
+                exactMatch.Model.WaitForShareHeader = task.WaitForShareHeader;
+                exactMatch.Model.MultiThreadedCount = task.MultiThreadedCount;
+                exactMatch.Model.RetryCount = task.RetryCount;
+                exactMatch.Model.WaitPerRetrySeconds = task.WaitPerRetrySeconds;
+                exactMatch.Model.ExcludedDirectories = task.ExcludedDirectories;
+                exactMatch.Model.ExcludedFiles = task.ExcludedFiles;
+                exactMatch.SyncFromModel();
+                continue;
+            }
+
+            // If name already exists for a different task, generate unique suffix e.g. "Music (1)"
+            var baseName = task.Name;
+            var uniqueName = baseName;
+            int counter = 1;
+            while (Tasks.Any(t => string.Equals(t.Name, uniqueName, StringComparison.OrdinalIgnoreCase)))
+            {
+                uniqueName = $"{baseName} ({counter})";
+                counter++;
+            }
+            task.Name = uniqueName;
+
+            Tasks.Add(new TaskItemViewModel(task) { DefaultLogDirectory = _appSettings.DefaultLogDirectory });
+            addedCount++;
+        }
+
+        return addedCount;
     }
 
     private void OnEngineOutput(string line)
@@ -168,13 +211,24 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void DeleteTask()
+    private void DeleteTask(System.Collections.IList? selectedItems)
     {
-        if (SelectedTask == null) return;
-        var result = DarkMessageBox.Show($"Are you sure you want to delete task '{SelectedTask.Name}'?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var itemsToDelete = selectedItems?.OfType<TaskItemViewModel>().ToList() 
+                            ?? (SelectedTask != null ? new List<TaskItemViewModel> { SelectedTask } : []);
+
+        if (itemsToDelete.Count == 0) return;
+
+        string confirmMsg = itemsToDelete.Count == 1
+            ? $"Are you sure you want to delete task '{itemsToDelete[0].Name}'?"
+            : $"Are you sure you want to delete these {itemsToDelete.Count} tasks?\n\n" + string.Join("\n", itemsToDelete.Select(t => $"• {t.Name}"));
+
+        var result = DarkMessageBox.Show(confirmMsg, "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (result == MessageBoxResult.Yes)
         {
-            Tasks.Remove(SelectedTask);
+            foreach (var item in itemsToDelete)
+            {
+                Tasks.Remove(item);
+            }
             SelectedTask = Tasks.FirstOrDefault();
             _ = SaveTasksInternalAsync();
         }
@@ -194,12 +248,9 @@ public partial class MainViewModel : ObservableObject
             var imported = TaskStorageService.ImportFromRoboMirrorXml(dialog.FileName);
             if (imported.Count > 0)
             {
-                foreach (var t in imported)
-                {
-                    Tasks.Add(new TaskItemViewModel(t) { DefaultLogDirectory = _appSettings.DefaultLogDirectory });
-                }
+                int added = AddImportedTasks(imported);
                 await SaveTasksInternalAsync();
-                DarkMessageBox.Show($"Successfully imported {imported.Count} tasks from XML.", "Import Successful", MessageBoxButton.OK, MessageBoxImage.Information);
+                DarkMessageBox.Show($"Successfully processed {imported.Count} task(s) from XML ({added} new added, others updated/renamed).", "Import Successful", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
@@ -217,6 +268,15 @@ public partial class MainViewModel : ObservableObject
         var summary = await RunTaskAsync(taskVm, isDryRun: false);
         if (summary != null)
         {
+            if (summary.ExitCode >= 8)
+            {
+                DarkMessageBox.Show(
+                    $"Backup completed with errors!\n\nStatus: {summary.ExitCodeMessage}\n\nPlease check the execution log for details.",
+                    "Backup Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+
             var reportWindow = new ExecutionReportWindow(summary, taskVm.Name, taskVm.LogFilePath);
             reportWindow.ShowDialog();
         }
@@ -231,6 +291,15 @@ public partial class MainViewModel : ObservableObject
         var summary = await RunTaskAsync(taskVm, isDryRun: true);
         if (summary == null) return;
 
+        if (summary.ExitCode >= 8)
+        {
+            DarkMessageBox.Show(
+                $"Simulation completed with errors!\n\nStatus: {summary.ExitCodeMessage}\n\nPlease verify source and destination paths.",
+                "Simulation Error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+
         // Show change review window
         var reviewWindow = new DryRunReviewWindow(summary, taskVm.LogFilePath, taskVm.CommandLinePreview);
         reviewWindow.ShowDialog();
@@ -240,6 +309,15 @@ public partial class MainViewModel : ObservableObject
             var runSummary = await RunTaskAsync(taskVm, isDryRun: false);
             if (runSummary != null)
             {
+                if (runSummary.ExitCode >= 8)
+                {
+                    DarkMessageBox.Show(
+                        $"Backup completed with errors!\n\nStatus: {runSummary.ExitCodeMessage}\n\nPlease check the execution log for details.",
+                        "Backup Error",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
+
                 var reportWindow = new ExecutionReportWindow(runSummary, taskVm.Name, taskVm.LogFilePath);
                 reportWindow.ShowDialog();
             }
@@ -433,20 +511,33 @@ public partial class MainViewModel : ObservableObject
         try
         {
             var summary = await _engine.ExecuteAsync(taskVm.Model, isDryRun, taskVm.LogFilePath, _appSettings.DefaultLogDirectory, _currentCts.Token);
-            taskVm.UpdateStatus(summary.ExitCodeMessage, summary.ExitCode);
+
+            if (!isDryRun)
+            {
+                taskVm.UpdateStatus(summary.ExitCodeMessage, summary.ExitCode);
+                await SaveTasksInternalAsync();
+            }
+
             StatusMessage = $"{(isDryRun ? "Simulation" : "Backup")} completed. {summary.ExitCodeMessage}";
-            await SaveTasksInternalAsync();
             return summary;
         }
         catch (OperationCanceledException)
         {
-            taskVm.UpdateStatus("Cancelled by user", -1);
+            if (!isDryRun)
+            {
+                taskVm.UpdateStatus("Cancelled by user", -1);
+                await SaveTasksInternalAsync();
+            }
             StatusMessage = "Execution cancelled by user.";
             return null;
         }
         catch (Exception ex)
         {
-            taskVm.UpdateStatus($"Error: {ex.Message}", -1);
+            if (!isDryRun)
+            {
+                taskVm.UpdateStatus($"Error: {ex.Message}", -1);
+                await SaveTasksInternalAsync();
+            }
             StatusMessage = $"Execution failed: {ex.Message}";
             DarkMessageBox.Show($"Failed to execute task: {ex.Message}", "Execution Error", MessageBoxButton.OK, MessageBoxImage.Error);
             return null;
