@@ -1,0 +1,96 @@
+<Window x:Class="RoboCopyGui.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings &amp; Backup Storage" Height="480" Width="680"
+        WindowStartupLocation="CenterOwner"
+        Background="#1E1E1E" Foreground="#CCCCCC"
+        FontFamily="Segoe UI">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,16" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="Application Settings" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                <TextBlock Text="Configure where tasks are stored, default log locations, and UI scaling." Foreground="#888888" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Right" Background="#252526" BorderBrush="#333337" BorderThickness="1" CornerRadius="4" Padding="8,4" VerticalAlignment="Top">
+                <TextBlock x:Name="TxtAppVersion" Text="Version 1.0.0" Foreground="#4EC9B0" FontSize="12" FontFamily="Cascadia Code, Consolas" FontWeight="SemiBold"/>
+            </Border>
+        </DockPanel>
+
+        <!-- Body -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+                <!-- Task Storage File -->
+                <GroupBox Header="Task Definitions Location (tasks.json)" Foreground="#AAAAAA" BorderBrush="#333337" Margin="0,0,0,14" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="Path to the JSON file where your backup jobs are saved:" Foreground="#888888" Margin="0,0,0,6"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtTasksPath" Grid.Column="0"/>
+                            <Button Content="Browse..." Grid.Column="1" Click="BrowseTasks_Click" Margin="6,0,0,0"/>
+                            <Button Content="Open Folder" Grid.Column="2" Click="OpenTasksFolder_Click" Margin="4,0,0,0"/>
+                        </Grid>
+                        <TextBlock Text="Tip: You can point this to OneDrive, Dropbox, or a shared drive to sync tasks across machines." Foreground="#569CD6" FontSize="11" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Default Log Directory -->
+                <GroupBox Header="Default Log Directory" Foreground="#AAAAAA" BorderBrush="#333337" Margin="0,0,0,14" Padding="10">
+                    <StackPanel>
+                        <TextBlock Text="Folder where task logs are stored if not explicitly overridden per task:" Foreground="#888888" Margin="0,0,0,6"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtLogsDir" Grid.Column="0"/>
+                            <Button Content="Browse..." Grid.Column="1" Click="BrowseLogs_Click" Margin="6,0,0,0"/>
+                            <Button Content="Open Folder" Grid.Column="2" Click="OpenLogsFolder_Click" Margin="4,0,0,0"/>
+                        </Grid>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- UI Font Scaling -->
+                <GroupBox Header="UI Font Scaling" Foreground="#AAAAAA" BorderBrush="#333337" Margin="0,0,0,14" Padding="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Zoom:" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Slider x:Name="SliderScale" Grid.Column="1" Minimum="0.85" Maximum="2.0" Value="1.0"
+                                TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                ValueChanged="SliderScale_ValueChanged"/>
+                        <TextBlock x:Name="TxtScaleValue" Grid.Column="2" Text="100%" Width="45" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0" FontWeight="SemiBold"/>
+                    </Grid>
+                </GroupBox>
+
+                <!-- Data Migration & Restore -->
+                <GroupBox Header="Data Migration &amp; Restore" Foreground="#AAAAAA" BorderBrush="#333337" Margin="0,0,0,14" Padding="10">
+                    <DockPanel LastChildFill="False">
+                        <TextBlock Text="Import legacy RoboMirror jobs or restore from another backup:" VerticalAlignment="Center" Foreground="#888888"/>
+                        <Button Content="Import RoboMirror XML..." Click="ImportXml_Click" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                    </DockPanel>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer Buttons -->
+        <DockPanel Grid.Row="2" Margin="0,14,0,0" LastChildFill="False">
+            <Button Content="Save Settings" Click="Save_Click" DockPanel.Dock="Right" Background="#0E639C" BorderBrush="#1177BB" FontWeight="SemiBold"/>
+            <Button Content="Cancel" Click="Cancel_Click" DockPanel.Dock="Right" Margin="0,0,10,0"/>
+        </DockPanel>
+    </Grid>
+</Window>

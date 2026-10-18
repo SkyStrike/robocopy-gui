@@ -1,0 +1,32 @@
+## User Reference and Local Scratch
+user-reference/
+
+## Build results
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Visual Studio and IDE files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+
+## JetBrains Rider
+.idea/
+*.sln.iml
+
+## Published output
+publish/
+
+## Crash and memory dumps
+*.dmp
+*.dump
+
+## OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
