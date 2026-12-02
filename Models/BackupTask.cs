@@ -78,4 +78,7 @@ public class BackupTask
 
     [JsonPropertyName("lastStatusSummary")]
     public string LastStatusSummary { get; set; } = string.Empty;
+
+    [JsonPropertyName("runHistory")]
+    public List<RunHistoryEntry> RunHistory { get; set; } = [];
 }

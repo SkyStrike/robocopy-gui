@@ -188,7 +188,8 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void AddTask()
     {
-        var editor = new TaskEditorWindow();
+        var existingNames = Tasks.Select(t => t.Name);
+        var editor = new TaskEditorWindow(existing: null, existingNames, _appSettings.DefaultLogDirectory);
         if (editor.ShowDialog() == true)
         {
             var taskVm = new TaskItemViewModel(editor.TaskItem) { DefaultLogDirectory = _appSettings.DefaultLogDirectory };
@@ -202,9 +203,15 @@ public partial class MainViewModel : ObservableObject
     private void EditTask()
     {
         if (SelectedTask == null) return;
-        var editor = new TaskEditorWindow(SelectedTask.Model);
+        var oldName = SelectedTask.Model.Name;
+        var otherNames = Tasks.Where(t => t != SelectedTask).Select(t => t.Name);
+        var editor = new TaskEditorWindow(SelectedTask.Model, otherNames, _appSettings.DefaultLogDirectory);
         if (editor.ShowDialog() == true)
         {
+            if (!string.Equals(oldName, SelectedTask.Model.Name, StringComparison.Ordinal))
+            {
+                LogHistoryService.RenameTaskHistory(oldName, SelectedTask.Model.Name, SelectedTask.Model.Id, _appSettings.DefaultLogDirectory);
+            }
             SelectedTask.SyncFromModel();
             _ = SaveTasksInternalAsync();
         }
@@ -301,7 +308,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         // Show change review window
-        var reviewWindow = new DryRunReviewWindow(summary, taskVm.LogFilePath, taskVm.CommandLinePreview);
+        var reviewWindow = new DryRunReviewWindow(summary, taskVm.DryRunLogFilePath, taskVm.CommandLinePreview);
         reviewWindow.ShowDialog();
 
         if (reviewWindow.UserWantsToProceed)
@@ -405,7 +412,7 @@ public partial class MainViewModel : ObservableObject
                 }
 
                 // Show change review window with Proceed / Skip option
-                var review = new DryRunReviewWindow(drySummary, taskVm.LogFilePath, taskVm.CommandLinePreview);
+                var review = new DryRunReviewWindow(drySummary, taskVm.DryRunLogFilePath, taskVm.CommandLinePreview);
                 review.ShowDialog();
 
                 if (review.UserWantsToProceed)
@@ -460,6 +467,16 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ViewTaskHistory(TaskItemViewModel? target)
+    {
+        var taskVm = target ?? SelectedTask;
+        if (taskVm == null) return;
+
+        var historyWindow = new TaskHistoryWindow(taskVm.Model, _appSettings.DefaultLogDirectory);
+        historyWindow.ShowDialog();
+    }
+
+    [RelayCommand]
     private void OpenLogInEditor(TaskItemViewModel? target)
     {
         var taskVm = target ?? SelectedTask;
@@ -510,10 +527,17 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
-            var summary = await _engine.ExecuteAsync(taskVm.Model, isDryRun, taskVm.LogFilePath, _appSettings.DefaultLogDirectory, _currentCts.Token);
+            var effectiveLogPath = isDryRun ? taskVm.DryRunLogFilePath : taskVm.LogFilePath;
+            var summary = await _engine.ExecuteAsync(taskVm.Model, isDryRun, effectiveLogPath, _appSettings.DefaultLogDirectory, _currentCts.Token);
 
             if (!isDryRun)
             {
+                LogHistoryService.RecordBackupRun(
+                    taskVm.Model,
+                    summary,
+                    effectiveLogPath,
+                    _appSettings.DefaultLogDirectory,
+                    _appSettings.MaxLogHistoryCount);
                 taskVm.UpdateStatus(summary.ExitCodeMessage, summary.ExitCode);
                 await SaveTasksInternalAsync();
             }

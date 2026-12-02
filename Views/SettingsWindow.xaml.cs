@@ -22,6 +22,7 @@ public partial class SettingsWindow : Window
 
         TxtTasksPath.Text = Settings.TasksFilePath;
         TxtLogsDir.Text = Settings.DefaultLogDirectory;
+        TxtMaxHistoryCount.Text = (Settings.MaxLogHistoryCount > 0 ? Settings.MaxLogHistoryCount : 10).ToString();
         SliderScale.Value = Settings.UiFontScale > 0 ? Settings.UiFontScale : 1.0;
         TxtScaleValue.Text = $"{(int)(SliderScale.Value * 100)}%";
 
@@ -120,8 +121,15 @@ public partial class SettingsWindow : Window
             TasksPathChanged = true;
         }
 
+        if (!int.TryParse(TxtMaxHistoryCount.Text.Trim(), out var maxHistory) || maxHistory < 1 || maxHistory > 100)
+        {
+            DarkMessageBox.Show("Max backup runs to keep must be a whole number between 1 and 100.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning, this);
+            return;
+        }
+
         Settings.TasksFilePath = newTasksPath;
         Settings.DefaultLogDirectory = TxtLogsDir.Text.Trim();
+        Settings.MaxLogHistoryCount = maxHistory;
         Settings.UiFontScale = Math.Round(SliderScale.Value, 2);
 
         DialogResult = true;

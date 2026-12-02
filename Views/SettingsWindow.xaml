@@ -45,9 +45,9 @@
                 </GroupBox>
 
                 <!-- Default Log Directory -->
-                <GroupBox Header="Default Log Directory" Foreground="#AAAAAA" BorderBrush="#333337" Margin="0,0,0,14" Padding="10">
+                <GroupBox Header="Logs &amp; Run History" Foreground="#AAAAAA" BorderBrush="#333337" Margin="0,0,0,14" Padding="10">
                     <StackPanel>
-                        <TextBlock Text="Folder where task logs are stored if not explicitly overridden per task:" Foreground="#888888" Margin="0,0,0,6"/>
+                        <TextBlock Text="Centralized folder where task logs and run history are stored:" Foreground="#888888" Margin="0,0,0,6"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -58,6 +58,11 @@
                             <Button Content="Browse..." Grid.Column="1" Click="BrowseLogs_Click" Margin="6,0,0,0"/>
                             <Button Content="Open Folder" Grid.Column="2" Click="OpenLogsFolder_Click" Margin="4,0,0,0"/>
                         </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <TextBlock Text="Max backup runs to keep per task (1–100):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBox x:Name="TxtMaxHistoryCount" Width="60" Text="10" VerticalAlignment="Center"/>
+                            <TextBlock Text="(Dry-run logs are excluded from history)" Foreground="#888888" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </StackPanel>
                     </StackPanel>
                 </GroupBox>
 

@@ -1,0 +1,59 @@
+<Window x:Class="RoboCopyGui.Views.TaskHistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Task Run History" Height="480" Width="760"
+        WindowStartupLocation="CenterOwner"
+        Background="#1E1E1E" Foreground="#CCCCCC"
+        FontFamily="Segoe UI">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock x:Name="TxtHeader" Text="Run History" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF"/>
+            <TextBlock x:Name="TxtSubHeader" Text="" Foreground="#888888" FontSize="12" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <DataGrid x:Name="GridHistory" Grid.Row="1"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  Background="#1E1E1E"
+                  Foreground="#CCCCCC"
+                  BorderThickness="1"
+                  BorderBrush="#333337"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="#2D2D30"
+                  HeadersVisibility="Column"
+                  SelectionMode="Single"
+                  MouseDoubleClick="GridHistory_MouseDoubleClick">
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="#2D2D30"/>
+                    <Setter Property="Foreground" Value="#AAAAAA"/>
+                    <Setter Property="Padding" Value="8,6"/>
+                    <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                    <Setter Property="BorderBrush" Value="#3F3F46"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Run Time" Binding="{Binding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" Width="145"/>
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusSummary}" Width="210"/>
+                <DataGridTextColumn Header="Copied" Binding="{Binding FilesCopied}" Width="65"/>
+                <DataGridTextColumn Header="Failed" Binding="{Binding FilesFailed}" Width="60"/>
+                <DataGridTextColumn Header="Skipped" Binding="{Binding FilesSkipped}" Width="65"/>
+                <DataGridTextColumn Header="Log File" Binding="{Binding LogFilePath}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
+            <Button Content="Open Selected Log" Click="OpenSelectedLog_Click" Margin="0,0,8,0"/>
+            <Button Content="Open History Folder" Click="OpenHistoryFolder_Click"/>
+            <Button Content="Close" Click="Close_Click" DockPanel.Dock="Right" Background="#0E639C" BorderBrush="#1177BB" FontWeight="SemiBold" IsCancel="True"/>
+        </DockPanel>
+    </Grid>
+</Window>

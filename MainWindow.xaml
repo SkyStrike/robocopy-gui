@@ -85,6 +85,8 @@
                             ToolTip="Run robocopy directly without review prompt"/>
                     <Button Content="📝 Open Log in Editor" Command="{Binding OpenLogInEditorCommand}"
                             ToolTip="Open log file in your preferred text editor (e.g., VS Code, Notepad++)"/>
+                    <Button Content="📜 History" Command="{Binding ViewTaskHistoryCommand}"
+                            ToolTip="View recent backup runs and archived logs for the selected task"/>
                     <Button Content="⏹️ Stop" Command="{Binding CancelCurrentRunCommand}"
                             IsEnabled="{Binding IsBusy}" Background="#8A1C1C" BorderBrush="#A32424" Margin="6,2,2,2"/>
                 </StackPanel>

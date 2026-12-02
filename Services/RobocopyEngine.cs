@@ -150,17 +150,11 @@ public class RobocopyEngine
         var argumentsList = BuildArguments(task, isDryRun);
 
         // Determine log path - always use native /UNILOG so Robocopy writes genuine UTF-16 Unicode without /TEE performance loss
-        string effectiveLogPath = resolvedLogPath ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(effectiveLogPath))
-        {
-            var logsDir = !string.IsNullOrWhiteSpace(defaultLogDir) 
-                ? defaultLogDir 
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RoboCopyGui", "logs");
-            if (!Directory.Exists(logsDir)) Directory.CreateDirectory(logsDir);
-            var safeName = string.Join("_", task.Name.Split(Path.GetInvalidFileNameChars()));
-            if (string.IsNullOrWhiteSpace(safeName)) safeName = task.Id.ToString();
-            effectiveLogPath = Path.Combine(logsDir, $"{safeName}.log");
-        }
+        string effectiveLogPath = !string.IsNullOrWhiteSpace(resolvedLogPath)
+            ? resolvedLogPath
+            : (isDryRun
+                ? LogHistoryService.GetDryRunLogPath(task, defaultLogDir)
+                : LogHistoryService.GetLatestLogPath(task, defaultLogDir));
 
         var dir = Path.GetDirectoryName(effectiveLogPath);
         if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))

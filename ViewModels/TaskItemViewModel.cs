@@ -4,6 +4,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RoboCopyGui.Models;
+using RoboCopyGui.Services;
 
 namespace RoboCopyGui.ViewModels;
 
@@ -34,21 +35,9 @@ public partial class TaskItemViewModel : ObservableObject
 
     public string DefaultLogDirectory { get; set; } = string.Empty;
 
-    public string LogFilePath
-    {
-        get
-        {
-            if (!string.IsNullOrWhiteSpace(Model.CustomLogPath))
-                return Model.CustomLogPath;
+    public string LogFilePath => LogHistoryService.GetLatestLogPath(Model, DefaultLogDirectory);
 
-            var safeName = string.Join("_", Name.Split(Path.GetInvalidFileNameChars()));
-            if (string.IsNullOrWhiteSpace(safeName)) safeName = Model.Id.ToString();
-            var logsDir = !string.IsNullOrWhiteSpace(DefaultLogDirectory)
-                ? DefaultLogDirectory
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RoboCopyGui", "logs");
-            return Path.Combine(logsDir, $"{safeName}.log");
-        }
-    }
+    public string DryRunLogFilePath => LogHistoryService.GetDryRunLogPath(Model, DefaultLogDirectory);
 
     public string CommandLinePreview
     {
@@ -67,7 +56,7 @@ public partial class TaskItemViewModel : ObservableObject
         {
             var engine = new RoboCopyGui.Services.RobocopyEngine();
             var args = engine.BuildArguments(Model, isDryRun: true);
-            args.Add($"/UNILOG:\"{LogFilePath}\"");
+            args.Add($"/UNILOG:\"{DryRunLogFilePath}\"");
             return "robocopy " + string.Join(" ", args);
         }
     }

@@ -21,4 +21,7 @@ public class AppSettings
 
     [JsonPropertyName("isMaximized")]
     public bool IsMaximized { get; set; } = false;
+
+    [JsonPropertyName("maxLogHistoryCount")]
+    public int MaxLogHistoryCount { get; set; } = 10;
 }

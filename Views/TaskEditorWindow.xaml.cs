@@ -10,17 +10,25 @@ public partial class TaskEditorWindow : Window
 {
     public BackupTask TaskItem { get; }
     private readonly RobocopyEngine _engine = new();
+    private readonly HashSet<string> _existingTaskNames;
+    private readonly string _defaultLogDir;
 
-    public TaskEditorWindow(BackupTask? existing = null)
+    public TaskEditorWindow(
+        BackupTask? existing = null,
+        IEnumerable<string>? existingTaskNames = null,
+        string? defaultLogDir = null)
     {
         InitializeComponent();
         WindowHelper.ConfigureChildDialog(this);
         TaskItem = existing ?? new BackupTask();
+        _existingTaskNames = new HashSet<string>(
+            existingTaskNames ?? [],
+            StringComparer.OrdinalIgnoreCase);
+        _defaultLogDir = defaultLogDir ?? string.Empty;
 
         TxtName.Text = TaskItem.Name;
         TxtSource.Text = TaskItem.Source;
         TxtTarget.Text = TaskItem.Target;
-        TxtLogPath.Text = TaskItem.CustomLogPath;
 
         ChkDeleteExtra.IsChecked = TaskItem.DeleteExtraItems;
         ChkSubdirs.IsChecked = TaskItem.CopySubdirectoriesIncludingEmpty;
@@ -58,6 +66,10 @@ public partial class TaskEditorWindow : Window
 
         var tempTask = new BackupTask
         {
+            Id = TaskItem.Id,
+            Name = string.IsNullOrWhiteSpace(TxtName.Text)
+                ? (System.IO.Path.GetFileName(TxtSource.Text.TrimEnd('\\')) ?? "backup-task")
+                : TxtName.Text.Trim(),
             Source = string.IsNullOrWhiteSpace(TxtSource.Text) ? "C:\\Source" : TxtSource.Text.Trim(),
             Target = string.IsNullOrWhiteSpace(TxtTarget.Text) ? "D:\\Target" : TxtTarget.Text.Trim(),
             DeleteExtraItems = ChkDeleteExtra.IsChecked ?? true,
@@ -76,7 +88,7 @@ public partial class TaskEditorWindow : Window
         };
 
         var args = _engine.BuildArguments(tempTask, isDryRun: false);
-        var previewLogPath = !string.IsNullOrWhiteSpace(TxtLogPath.Text) ? TxtLogPath.Text.Trim() : "<Dedicated Log Path>";
+        var previewLogPath = LogHistoryService.GetLatestLogPath(tempTask, _defaultLogDir);
         args.Add($"/UNILOG:\"{previewLogPath}\"");
         TxtCommandPreview.Text = "robocopy " + string.Join(" ", args);
     }
@@ -170,20 +182,6 @@ public partial class TaskEditorWindow : Window
         }
     }
 
-    private void BrowseLog_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new SaveFileDialog
-        {
-            Title = "Select Log File Destination",
-            Filter = "Log Files (*.log;*.txt)|*.log;*.txt|All Files (*.*)|*.*",
-            DefaultExt = ".log"
-        };
-        if (dialog.ShowDialog() == true)
-        {
-            TxtLogPath.Text = dialog.FileName;
-        }
-    }
-
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(TxtSource.Text) || string.IsNullOrWhiteSpace(TxtTarget.Text))
@@ -192,10 +190,26 @@ public partial class TaskEditorWindow : Window
             return;
         }
 
-        TaskItem.Name = string.IsNullOrWhiteSpace(TxtName.Text) ? System.IO.Path.GetFileName(TxtSource.Text.TrimEnd('\\')) : TxtName.Text.Trim();
+        var proposedName = string.IsNullOrWhiteSpace(TxtName.Text)
+            ? System.IO.Path.GetFileName(TxtSource.Text.Trim().TrimEnd('\\'))
+            : TxtName.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(proposedName))
+        {
+            DarkMessageBox.Show("Task Name cannot be empty.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning, this);
+            return;
+        }
+
+        if (_existingTaskNames.Contains(proposedName))
+        {
+            DarkMessageBox.Show($"A task named '{proposedName}' already exists. Please choose a unique task name.", "Duplicate Task Name", MessageBoxButton.OK, MessageBoxImage.Warning, this);
+            return;
+        }
+
+        TaskItem.Name = proposedName;
         TaskItem.Source = TxtSource.Text.Trim();
         TaskItem.Target = TxtTarget.Text.Trim();
-        TaskItem.CustomLogPath = TxtLogPath.Text.Trim();
+        TaskItem.CustomLogPath = string.Empty;
 
         TaskItem.DeleteExtraItems = ChkDeleteExtra.IsChecked ?? true;
         TaskItem.CopySubdirectoriesIncludingEmpty = ChkSubdirs.IsChecked ?? true;
